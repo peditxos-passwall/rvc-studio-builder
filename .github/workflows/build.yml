@@ -98,10 +98,15 @@ jobs:
         shell: bash
         run: |
           TAG="${{ github.event.inputs.tag }}"
+          mapfile -t files < <(find dist -type f)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No artifact files found in dist/" >&2
+            exit 1
+          fi
           if gh release view "$TAG" --repo peditx/rvc-studio >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --repo peditx/rvc-studio --clobber
+            gh release upload "$TAG" "${files[@]}" --repo peditx/rvc-studio --clobber
           else
-            gh release create "$TAG" dist/* --repo peditx/rvc-studio \
+            gh release create "$TAG" "${files[@]}" --repo peditx/rvc-studio \
               --title "PeDitX RVC Studio $TAG" \
               --notes "Windows NSIS installer + Linux deb/AppImage. Python 3.12 runtime downloads automatically on first launch. Large RVC model weights are downloaded separately in the app."
           fi
